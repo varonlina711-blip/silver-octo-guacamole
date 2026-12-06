@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can'ın Günü – Otizmli Çocuklar İçin Öğretici Çizgi Film</title>
+<title>Sam's Day – An Educational Cartoon for Autistic Children</title>
 <style>
   :root {
     --bg: #f4f1ea; --ink: #3d4250; --card: #ffffff; --accent: #6fa8c7;
@@ -56,7 +56,7 @@
   .dot.on { background: var(--accent); }
   .note { max-width: 760px; font-size: .9rem; opacity: .75; padding: 0 16px 28px; text-align: center; }
 
-  /* Yumuşak, yavaş animasyonlar */
+  /* Soft, slow animations */
   .breathe { animation: breathe 4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
   @keyframes breathe { 50% { transform: scaleY(1.015); } }
   .wave { animation: wave 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -71,6 +71,18 @@
   .calmglow { animation: glow 5s ease-in-out infinite; }
   @keyframes glow { 50% { opacity: .55; } }
 
+  /* Video mode (?video): full-screen 1280x720 for recording */
+  body.video { min-height: 0; overflow: hidden; }
+  body.video h1, body.video .sub, body.video .controls, body.video .dots, body.video .note { display: none; }
+  body.video .stage { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+  body.video .caption { position: absolute; left: 4%; right: 4%; bottom: 3%; width: auto; margin: 0;
+    background: rgba(255,255,255,.9); font-size: 1.7rem; }
+  body.video .caption:empty { display: none; }
+  body.video .question { position: absolute; left: 0; right: 0; top: 4%; width: auto; margin: 0; }
+  body.video .question p { display: inline-block; background: rgba(255,255,255,.92); border-radius: 14px; padding: 6px 18px; font-size: 1.6rem; }
+  body.video .choice { background: rgba(255,255,255,.95); }
+  body.video .feedback:not(:empty) { display: inline-block; background: rgba(255,255,255,.92); border-radius: 12px; padding: 6px 16px; font-size: 1.4rem; }
+
   body.still *, body.still *::before { animation: none !important; transition: none !important; }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -78,11 +90,11 @@
 </style>
 </head>
 <body>
-<h1>Can'ın Günü</h1>
-<p class="sub">Otizmli çocuklar için sakin, öğretici bir çizgi film. Her bölümden sonra küçük bir soru var.</p>
+<h1>Sam's Day</h1>
+<p class="sub">A calm, educational cartoon for autistic children. There is a small question after each part.</p>
 
-<div class="stage"><svg id="svg" viewBox="0 0 800 450" role="img" aria-label="Çizgi film sahnesi"></svg></div>
-<div class="caption" id="caption" aria-live="polite">Başlamak için <b>▶ Başla</b> düğmesine bas.</div>
+<div class="stage"><svg id="svg" viewBox="0 0 800 450" role="img" aria-label="Cartoon scene"></svg></div>
+<div class="caption" id="caption" aria-live="polite">Press <b>▶ Start</b> to begin.</div>
 
 <div class="question" id="question">
   <p id="qtext"></p>
@@ -91,24 +103,24 @@
 </div>
 
 <div class="controls">
-  <button class="btn alt" id="prev">◀ Geri</button>
-  <button class="btn" id="play">▶ Başla</button>
-  <button class="btn alt" id="next">İleri ▶</button>
-  <button class="btn alt" id="voice">🔊 Ses: Açık</button>
-  <button class="btn alt" id="motion">🌙 Hareket: Açık</button>
+  <button class="btn alt" id="prev">◀ Back</button>
+  <button class="btn" id="play">▶ Start</button>
+  <button class="btn alt" id="next">Next ▶</button>
+  <button class="btn alt" id="voice">🔊 Sound: On</button>
+  <button class="btn alt" id="motion">🌙 Motion: On</button>
 </div>
 <div class="dots" id="dots"></div>
-<p class="note">Ebeveyn ve öğretmenler için: Sahneler yavaş ilerler, ani ses ya da yanıp sönen ışık yoktur. Ses ve hareketi düğmelerle kapatabilirsiniz. Her sahneyi çocukla birlikte durdurup konuşmanız önerilir: "Sen de böyle hissettin mi?"</p>
+<p class="note">For parents and teachers: scenes move slowly, with no sudden sounds or flashing lights. You can turn sound and motion off with the buttons. Try pausing each scene to talk with your child: "Have you ever felt like this?"</p>
 
 <script>
-/* ---------- Karakter çizimi ---------- */
+/* ---------- Character drawing ---------- */
 const SKIN = '#f3cfae';
 function person(o) {
   const { x, y, s = 1, hair = '#6b4a2f', shirt = '#f2c94c', pants = '#5b6b8c',
           mood = 'happy', hp = false, arms = 'down', style = 'short', dress = false,
           beard = false, flip = false, kneel = false } = o;
   let g = '';
-  // bacaklar
+  // legs
   if (kneel) {
     g += `<rect x="-26" y="-34" width="52" height="22" rx="10" fill="${pants}"/>`;
     g += `<ellipse cx="-24" cy="-8" rx="14" ry="7" fill="#4a4a55"/>`;
@@ -117,13 +129,13 @@ function person(o) {
     g += `<rect x="3" y="-62" width="12" height="58" rx="5" fill="${pants}"/>`;
     g += `<ellipse cx="-10" cy="-3" rx="11" ry="5" fill="#4a4a55"/><ellipse cx="10" cy="-3" rx="11" ry="5" fill="#4a4a55"/>`;
   }
-  const by = kneel ? 30 : 0; // diz çökünce gövde aşağı iner
-  // uzun saç arka kısmı
+  const by = kneel ? 30 : 0; // body moves down when kneeling
+  // back of long hair
   if (style === 'long') g += `<rect x="-32" y="${-178 + by}" width="64" height="66" rx="26" fill="${hair}"/>`;
-  // gövde
+  // body
   if (dress) g += `<path d="M-22 ${-128 + by} L22 ${-128 + by} L36 ${-56 + by} L-36 ${-56 + by} Z" fill="${shirt}" stroke="${shirt}" stroke-width="8" stroke-linejoin="round"/>`;
   else g += `<rect x="-24" y="${-130 + by}" width="48" height="74" rx="16" fill="${shirt}"/>`;
-  // kollar
+  // arms
   const sh = -122 + by;
   const armPaths = {
     down: [[-22, sh, -36, sh + 50], [22, sh, 36, sh + 50]],
@@ -136,18 +148,18 @@ function person(o) {
     `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${shirt}" stroke-width="13" stroke-linecap="round"/>` +
     `<circle cx="${c}" cy="${d}" r="8" fill="${SKIN}"/>`).join('');
   if (arms !== 'ears') g += drawArms();
-  // boyun + baş
+  // neck + head
   const hy = -160 + by;
   g += `<rect x="-6" y="${hy + 22}" width="12" height="12" fill="${SKIN}"/>`;
   g += `<circle cx="0" cy="${hy}" r="30" fill="${SKIN}"/>`;
-  // saç
+  // hair
   if (style === 'curly') {
     [[-26,-14],[-14,-26],[0,-30],[14,-26],[26,-14],[-30,2],[30,2]].forEach(([a, b]) =>
       g += `<circle cx="${a}" cy="${hy + b}" r="12" fill="${hair}"/>`);
   } else {
     g += `<path d="M-30 ${hy} A30 30 0 0 1 30 ${hy} Q14 ${hy - 14} -30 ${hy} Z" fill="${hair}"/>`;
   }
-  // yüz
+  // face
   const e = mood === 'worried' ? 3 : 3.5;
   g += `<circle cx="-10" cy="${hy - 2}" r="${e}" fill="#3d4250"/><circle cx="10" cy="${hy - 2}" r="${e}" fill="#3d4250"/>`;
   g += `<circle cx="-18" cy="${hy + 8}" r="5" fill="#f2a7a0" opacity=".55"/><circle cx="18" cy="${hy + 8}" r="5" fill="#f2a7a0" opacity=".55"/>`;
@@ -158,7 +170,7 @@ function person(o) {
     g += `<path d="M-15 ${hy - 13} L-5 ${hy - 10} M15 ${hy - 13} L5 ${hy - 10}" stroke="#3d4250" stroke-width="2.5" stroke-linecap="round"/>`;
   }
   if (beard) g += `<path d="M-22 ${hy + 6} Q0 ${hy + 40} 22 ${hy + 6} Q0 ${hy + 22} -22 ${hy + 6} Z" fill="${hair}"/>`;
-  // kulaklık
+  // headphones
   if (hp) {
     g += `<path d="M-30 ${hy - 4} A30 32 0 0 1 30 ${hy - 4}" stroke="#4a7fd4" stroke-width="7" fill="none"/>`;
     g += `<rect x="-38" y="${hy - 12}" width="13" height="24" rx="6" fill="#4a7fd4"/><rect x="25" y="${hy - 12}" width="13" height="24" rx="6" fill="#4a7fd4"/>`;
@@ -171,14 +183,14 @@ const ANNE = (o) => person({ hair: '#3b2a24', shirt: '#e8a5b8', style: 'long', d
 const BABA = (o) => person({ hair: '#4a3626', shirt: '#7fb69a', pants: '#58607a', beard: true, ...o });
 const ELA = (o) => person({ s: .76, hair: '#d9733f', shirt: '#9fd3a8', style: 'curly', dress: true, pants: SKIN, ...o });
 
-/* ---------- Sahneler ---------- */
+/* ---------- Scenes ---------- */
 const sky = (c1, c2) => `<defs><linearGradient id="g${c1.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="450" fill="url(#g${c1.slice(1)})"/>`;
 
 const scenes = [
   {
-    text: "Bu Can. Can markete geldi. Bazen sesler Can'a çok yüksek gelir.",
-    q: { t: 'Can şimdi nasıl hissediyor?', c: [['😊', 'Mutlu'], ['😟', 'Rahatsız', 1], ['😴', 'Uykulu']],
-         ok: 'Evet! Can rahatsız. Çok yüksek sesler onu yoruyor.' },
+    text: "This is Sam. Sam is at the supermarket. Sometimes sounds feel too loud for Sam.",
+    q: { t: 'How is Sam feeling right now?', c: [['😊', 'Happy'], ['😟', 'Upset', 1], ['😴', 'Sleepy']],
+         ok: 'Yes! Sam feels upset. Very loud sounds make him tired.' },
     svg: () => sky('#eef2f6', '#dfe6ee') +
       `<rect y="360" width="800" height="90" fill="#cfd6df"/>` +
       [60, 250, 440, 630].map(x => `<rect x="${x}" y="110" width="140" height="250" rx="8" fill="#e3d6c4"/>` +
@@ -189,9 +201,9 @@ const scenes = [
       CAN({ x: 400, y: 410, mood: 'worried', arms: 'ears' }),
   },
   {
-    text: "Annesi Can'ın yanına gelir. Ona kulaklığını takar ve sakin bir köşe bulur. Can derin nefes alır.",
-    q: { t: 'Sesler çok yüksek olunca ne yardımcı olur?', c: [['🎧', 'Kulaklık takmak', 1], ['📢', 'Bağırmak'], ['🏃', 'Kaçmak']],
-         ok: 'Harika! Kulaklık ve sakin bir köşe Can\'ı rahatlatır.' },
+    text: "Mom comes to Sam. She puts on his headphones and finds a quiet corner. Sam takes a deep breath.",
+    q: { t: 'What helps when sounds are too loud?', c: [['🎧', 'Headphones', 1], ['📢', 'Shouting'], ['🏃', 'Running away']],
+         ok: 'Great! Headphones and a quiet corner help Sam feel calm.' },
     svg: () => sky('#eaf1ec', '#dbe8df') +
       `<rect y="360" width="800" height="90" fill="#cfdccf"/>` +
       `<circle class="calmglow" cx="420" cy="230" r="170" fill="#ffffff" opacity=".35"/>` +
@@ -202,14 +214,14 @@ const scenes = [
       `<g class="floaty"><text x="510" y="130" font-size="30" opacity=".7">🍃</text></g>`,
   },
   {
-    text: "Evde babası günü resimli bir planla anlatır. Önce uyanırız, sonra dişlerimizi fırçalarız, sonra kahvaltı yaparız, sonra okula gideriz.",
-    q: { t: 'Dişlerimizi fırçaladıktan sonra ne yaparız?', c: [['🛏️', 'Uyuruz'], ['🥣', 'Kahvaltı', 1], ['🛝', 'Parka gideriz']],
-         ok: 'Aferin! Plana bakınca sırada kahvaltı var.' },
+    text: "At home, Dad shows the day with a picture plan. First we wake up, then we brush our teeth, then we eat breakfast, then we go to school.",
+    q: { t: 'What do we do after brushing our teeth?', c: [['🛏️', 'Sleep'], ['🥣', 'Breakfast', 1], ['🛝', 'Go to the park']],
+         ok: 'Well done! The plan shows breakfast comes next.' },
     svg: () => sky('#f7efe2', '#efe3cf') +
       `<rect y="360" width="800" height="90" fill="#e0cfb4"/>` +
       `<rect x="80" y="70" width="150" height="290" rx="14" fill="#f4f6f7" stroke="#d5dadd" stroke-width="3"/><line x1="80" y1="170" x2="230" y2="170" stroke="#d5dadd" stroke-width="3"/>` +
       `<rect x="250" y="60" width="380" height="110" rx="14" fill="#ffffff" stroke="#e1d3bb" stroke-width="3"/>` +
-      [['☀️', 'Uyan'], ['🪥', 'Diş'], ['🥣', 'Kahvaltı'], ['🎒', 'Okul']].map(([e, t], i) =>
+      [['☀️', 'Wake up'], ['🪥', 'Teeth'], ['🥣', 'Breakfast'], ['🎒', 'School']].map(([e, t], i) =>
         `<g class="step" id="st${i}"><rect x="${265 + i * 90}" y="72" width="80" height="86" rx="10" fill="#fbf6ec"/><text x="${305 + i * 90}" y="118" font-size="34" text-anchor="middle">${e}</text><text x="${305 + i * 90}" y="148" font-size="15" text-anchor="middle" fill="#3d4250">${t}</text></g>`).join('') +
       BABA({ x: 300, y: 410, arms: 'point', mood: 'happy' }) +
       CAN({ x: 470, y: 410, mood: 'happy' }),
@@ -218,9 +230,9 @@ const scenes = [
     },
   },
   {
-    text: "Okulda arkadaşı Ela, Can'ı oyuna çağırır. Sırayla blok dizerler. Önce Ela, sonra Can. Ne güzel!",
-    q: { t: 'Arkadaşımızla oynarken ne yaparız?', c: [['🔄', 'Sıra bekleriz', 1], ['✋', 'Oyuncağı kaparız'], ['🙈', 'Saklanırız']],
-         ok: 'Çok doğru! Sırayla oynamak oyunu eğlenceli yapar.' },
+    text: "At school, his friend Ella asks Sam to play. They take turns stacking blocks. First Ella, then Sam. How nice!",
+    q: { t: 'What do we do when we play with a friend?', c: [['🔄', 'Take turns', 1], ['✋', 'Grab the toys'], ['🙈', 'Hide']],
+         ok: 'That\'s right! Taking turns makes playing fun.' },
     svg: () => sky('#e6f1f8', '#d6e8f2') +
       `<circle cx="690" cy="80" r="40" fill="#f6dc8c"/>` +
       `<rect y="350" width="800" height="100" fill="#cde3b9"/>` +
@@ -234,7 +246,7 @@ const scenes = [
     },
   },
   {
-    text: "Ailesi ve arkadaşları her zaman Can'ın yanında. Farklıyız ama birlikte güçlüyüz!",
+    text: "Sam's family and friends are always there for him. We are all different, but together we are strong!",
     svg: () => sky('#fdf3df', '#f3e3c4') +
       `<circle class="calmglow" cx="400" cy="110" r="60" fill="#f6dc8c"/>` +
       `<rect y="350" width="800" height="100" fill="#c9e0b0"/>` +
@@ -247,7 +259,7 @@ const scenes = [
   },
 ];
 
-/* ---------- Oynatıcı ---------- */
+/* ---------- Player ---------- */
 const $ = id => document.getElementById(id);
 let idx = -1, timers = [], voiceOn = true, trVoice = null;
 const later = (f, ms) => timers.push(setTimeout(f, ms));
@@ -255,7 +267,7 @@ const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
 function pickVoice() {
   const vs = speechSynthesis.getVoices();
-  trVoice = vs.find(v => v.lang && v.lang.toLowerCase().startsWith('tr')) || null;
+  trVoice = vs.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) || null;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
@@ -264,12 +276,12 @@ function speak(text, done) {
   if (!voiceOn || !('speechSynthesis' in window)) { later(done, est); return est; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'tr-TR'; u.rate = 0.85; u.pitch = 1.05;
+  u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.05;
   if (trVoice) u.voice = trVoice;
   let finished = false;
   const fin = () => { if (!finished) { finished = true; later(done, 600); } };
   u.onend = fin; u.onerror = fin;
-  later(fin, est + 4000); // güvenlik zamanlayıcısı
+  later(fin, est + 4000); // safety timer
   speechSynthesis.speak(u);
   return est;
 }
@@ -284,7 +296,7 @@ function show(i) {
   $('caption').textContent = sc.text;
   $('question').classList.remove('on');
   $('feedback').textContent = '';
-  $('play').textContent = '↻ Tekrar';
+  $('play').textContent = '↻ Replay';
   [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k <= i));
   $('prev').disabled = i === 0;
   $('next').disabled = i === scenes.length - 1;
@@ -296,7 +308,7 @@ function show(i) {
 
 function afterScene(sc) {
   if (!sc.q) {
-    $('caption').innerHTML = sc.text + '<br><b>Son 🌈</b> Tekrar izlemek için ↻ düğmesine bas.';
+    $('caption').innerHTML = sc.text + '<br><b>The End 🌈</b> Press ↻ to watch again.';
     return;
   }
   $('qtext').textContent = sc.q.t;
@@ -313,7 +325,7 @@ function afterScene(sc) {
         $('next').disabled = false;
       } else {
         b.classList.add('try');
-        $('feedback').textContent = 'Bir daha düşünelim. Resme tekrar bakalım. 🙂';
+        $('feedback').textContent = 'Let\'s think again. Look at the picture one more time. 🙂';
       }
     };
     $('choices').appendChild(b);
@@ -329,15 +341,22 @@ $('prev').onclick = () => idx > 0 && show(idx - 1);
 $('prev').disabled = true;
 $('voice').onclick = () => {
   voiceOn = !voiceOn;
-  $('voice').textContent = voiceOn ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı';
+  $('voice').textContent = voiceOn ? '🔊 Sound: On' : '🔇 Sound: Off';
   if (!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel();
 };
 $('motion').onclick = () => {
   const still = document.body.classList.toggle('still');
-  $('motion').textContent = still ? '🌙 Hareket: Az' : '🌙 Hareket: Açık';
+  $('motion').textContent = still ? '🌙 Motion: Low' : '🌙 Motion: On';
 };
-// Başlangıç kapağı
-$('svg').innerHTML = `<g class="scene on">${scenes[4].svg()}<rect x="200" y="20" width="400" height="70" rx="20" fill="#ffffff" opacity=".85"/><text x="400" y="66" font-size="34" text-anchor="middle" fill="#3d4250" font-weight="700">Can'ın Günü</text></g>`;
+if (new URLSearchParams(location.search).has('video')) {
+  document.body.classList.add('video');
+  voiceOn = false;
+  const st = document.querySelector('.stage');
+  st.appendChild($('caption')); st.appendChild($('question'));
+  $('caption').textContent = '';
+}
+// Opening cover
+$('svg').innerHTML = `<g class="scene on">${scenes[4].svg()}<rect x="200" y="20" width="400" height="70" rx="20" fill="#ffffff" opacity=".85"/><text x="400" y="66" font-size="34" text-anchor="middle" fill="#3d4250" font-weight="700">Sam's Day</text></g>`;
 </script>
 </body>
 </html>
